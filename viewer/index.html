@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goggins Collection - Interactive Mockup Viewer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a0a0a;
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .header {
+    text-align: center;
+    padding: 30px 20px 10px;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #fff, #888);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header p {
+    font-size: 13px;
+    opacity: 0.4;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  .viewer-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage:active { cursor: grabbing; }
+  .stage img {
+    max-width: 85%;
+    max-height: 85%;
+    object-fit: contain;
+    transition: opacity 0.25s ease;
+    filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
+  }
+  .stage img.fading { opacity: 0; }
+
+  .view-indicator {
+    display: flex;
+    gap: 8px;
+    margin-top: 5px;
+    align-items: center;
+  }
+  .view-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    transition: all 0.3s;
+  }
+  .view-dot.active {
+    background: #fff;
+    width: 24px;
+    border-radius: 4px;
+  }
+  .view-label {
+    font-size: 11px;
+    opacity: 0.4;
+    margin-left: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    min-width: 100px;
+  }
+
+  .drag-hint {
+    font-size: 12px;
+    opacity: 0.3;
+    margin-top: 8px;
+    transition: opacity 0.5s;
+  }
+  .drag-hint.hidden { opacity: 0; }
+
+  .controls {
+    width: 100%;
+    max-width: 700px;
+    margin-top: 25px;
+  }
+  .control-section { margin-bottom: 20px; }
+  .control-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0.4;
+    margin-bottom: 10px;
+  }
+
+  .design-grid {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .design-card {
+    flex: 1;
+    min-width: 140px;
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+  }
+  .design-card:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.15);
+  }
+  .design-card.active {
+    border-color: #fff;
+    background: rgba(255,255,255,0.08);
+  }
+  .design-card img {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+  .design-card .name {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .color-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .color-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+    padding: 8px;
+    border-radius: 10px;
+  }
+  .color-chip:hover { background: rgba(255,255,255,0.05); }
+  .color-chip.active { background: rgba(255,255,255,0.08); }
+  .color-chip .swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.15);
+    transition: all 0.3s;
+  }
+  .color-chip.active .swatch {
+    border-color: #fff;
+    box-shadow: 0 0 12px rgba(255,255,255,0.2);
+  }
+  .color-chip .label {
+    font-size: 10px;
+    opacity: 0.5;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .color-chip.unavailable {
+    opacity: 0.25;
+    pointer-events: none;
+  }
+
+  .view-type-grid {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .view-type-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04);
+    color: #fff;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-family: inherit;
+  }
+  .view-type-btn:hover { background: rgba(255,255,255,0.08); }
+  .view-type-btn.active {
+    background: rgba(255,255,255,0.12);
+    border-color: rgba(255,255,255,0.4);
+  }
+
+  .auto-rotate-btn {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    transition: all 0.3s;
+  }
+  .auto-rotate-btn:hover { background: rgba(255,255,255,0.1); }
+  .auto-rotate-btn.active { border-color: rgba(255,255,255,0.3); }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 20px; }
+    .stage { max-width: 100%; }
+    .design-card { min-width: 100px; }
+    .design-card img { width: 60px; height: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Goggins Collection</h1>
+  <p>Interactive Mockup Viewer</p>
+</div>
+
+<button class="auto-rotate-btn active" id="autoRotateBtn" onclick="toggleAutoRotate()">
+  Auto-Rotate: ON
+</button>
+
+<div class="viewer-container">
+  <div class="stage" id="stage">
+    <img id="mainImage" src="" alt="T-shirt mockup" draggable="false">
+  </div>
+
+  <div class="view-indicator">
+    <div class="view-dot" data-view="0"></div>
+    <div class="view-dot" data-view="1"></div>
+    <div class="view-dot active" data-view="2"></div>
+    <div class="view-dot" data-view="3"></div>
+    <span class="view-label" id="viewLabel">FRONT</span>
+  </div>
+
+  <div class="drag-hint" id="dragHint">Drag to rotate</div>
+
+  <div class="controls">
+    <div class="control-section">
+      <div class="control-label">Design</div>
+      <div class="design-grid" id="designGrid"></div>
+    </div>
+
+    <div class="control-section">
+      <div class="control-label">Color</div>
+      <div class="color-grid" id="colorGrid"></div>
+    </div>
+
+    <div class="control-section">
+      <div class="control-label">Mockup Type</div>
+      <div class="view-type-grid">
+        <button class="view-type-btn" onclick="setViewType('model')" id="vt-model">On Model</button>
+        <button class="view-type-btn active" onclick="setViewType('ghost')" id="vt-ghost">Ghost</button>
+        <button class="view-type-btn" onclick="setViewType('flat')" id="vt-flat">Flat</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const basePath = '../examples/';
+
+const allDesigns = [
+  {
+    id: 'design1',
+    name: 'Carry the Boats',
+    prefix: 'design1_carry_the_boats',
+    collection: 'goggins_test',
+    thumb: 'goggins_test/02_transparent/design1_carry_the_boats.png',
+    colors: ['agave', 'white']
+  },
+  {
+    id: 'design2',
+    name: 'Stay Hard',
+    prefix: 'design2_stay_hard',
+    collection: 'goggins_collection',
+    thumb: 'goggins_collection/02_transparent/design2_stay_hard.png',
+    colors: ['agave', 'vintage_gold', 'white']
+  },
+  {
+    id: 'design3',
+    name: 'Suffering',
+    prefix: 'design3_suffering',
+    collection: 'goggins_collection',
+    thumb: 'goggins_collection/02_transparent/design3_suffering.png',
+    colors: ['agave', 'black', 'vintage_gold', 'white']
+  }
+];
+
+const colorInfo = {
+  black:             { label: 'Black',     hex: '#111111' },
+  white:             { label: 'White',     hex: '#f0f0f0' },
+  agave:             { label: 'Agave',     hex: '#7BA89C' },
+  vintage_gold:      { label: 'Vintage Gold', hex: '#C9A84C' },
+  brick_red:         { label: 'Brick Red', hex: '#8B3A3A' },
+  charcoal_heather:  { label: 'Charcoal',  hex: '#4A4A4A' }
+};
+
+const ghostViews = [
+  { suffix: 'ghost_back',  label: 'BACK' },
+  { suffix: 'ghost_right', label: 'RIGHT' },
+  { suffix: 'front_model', label: 'FRONT' },
+  { suffix: 'ghost_left',  label: 'LEFT' },
+];
+
+const flatViews = [
+  { suffix: 'flat_back',  label: 'BACK' },
+  { suffix: 'flat_front', label: 'FRONT' },
+];
+
+let currentDesignIdx = 2;
+let currentColor = 'black';
+let currentViewIdx = 2;
+let currentViewType = 'ghost';
+let autoRotate = true;
+let autoRotateInterval = null;
+let isDragging = false;
+let dragStartX = 0;
+const DRAG_THRESHOLD = 60;
+
+function init() {
+  renderDesignGrid();
+  renderColorGrid();
+  updateImage();
+  startAutoRotate();
+
+  const stage = document.getElementById('stage');
+  stage.addEventListener('mousedown', onDragStart);
+  stage.addEventListener('touchstart', onDragStart, { passive: true });
+  window.addEventListener('mousemove', onDragMove);
+  window.addEventListener('touchmove', onDragMove, { passive: true });
+  window.addEventListener('mouseup', onDragEnd);
+  window.addEventListener('touchend', onDragEnd);
+
+  setTimeout(preloadAll, 500);
+}
+
+function renderDesignGrid() {
+  const grid = document.getElementById('designGrid');
+  grid.innerHTML = allDesigns.map((d, i) => `
+    <div class="design-card ${i === currentDesignIdx ? 'active' : ''}" onclick="selectDesign(${i})">
+      <img src="${basePath}${d.thumb}" alt="${d.name}">
+      <div class="name">${d.name}</div>
+    </div>
+  `).join('');
+}
+
+function renderColorGrid() {
+  const design = allDesigns[currentDesignIdx];
+  const allColors = ['black', 'agave', 'vintage_gold', 'white'];
+  const grid = document.getElementById('colorGrid');
+  grid.innerHTML = allColors.map(c => {
+    const info = colorInfo[c];
+    if (!info) return '';
+    const available = design.colors.includes(c);
+    return `
+      <div class="color-chip ${c === currentColor ? 'active' : ''} ${!available ? 'unavailable' : ''}" onclick="${available ? `selectColor('${c}')` : ''}" id="cc-${c}">
+        <div class="swatch" style="background:${info.hex}"></div>
+        <span class="label">${info.label}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function getViews() {
+  return currentViewType === 'flat' ? flatViews : ghostViews;
+}
+
+function getImagePath() {
+  const design = allDesigns[currentDesignIdx];
+  const views = getViews();
+  const view = views[currentViewIdx % views.length];
+  return `${basePath}${design.collection}/03_mockups/${currentColor}/${design.prefix}_${currentColor}_${view.suffix}.png`;
+}
+
+function updateImage(animate = true) {
+  const img = document.getElementById('mainImage');
+  const path = getImagePath();
+  const views = getViews();
+
+  if (animate) {
+    img.classList.add('fading');
+    setTimeout(() => {
+      img.src = path;
+      img.onload = () => img.classList.remove('fading');
+      img.onerror = () => { img.classList.remove('fading'); };
+    }, 120);
+  } else {
+    img.src = path;
+  }
+
+  const totalViews = views.length;
+  const mappedIdx = currentViewIdx % totalViews;
+  document.querySelectorAll('.view-dot').forEach((dot, i) => {
+    dot.style.display = i < totalViews ? '' : 'none';
+    dot.classList.toggle('active', i === mappedIdx);
+  });
+  document.getElementById('viewLabel').textContent = views[mappedIdx].label;
+}
+
+function selectDesign(idx) {
+  currentDesignIdx = idx;
+  const design = allDesigns[idx];
+  if (!design.colors.includes(currentColor)) {
+    currentColor = design.colors[0];
+  }
+  document.querySelectorAll('.design-card').forEach((c, i) => c.classList.toggle('active', i === idx));
+  renderColorGrid();
+  updateImage();
+}
+
+function selectColor(color) {
+  currentColor = color;
+  document.querySelectorAll('.color-chip').forEach(c => {
+    c.classList.toggle('active', c.id === `cc-${color}`);
+  });
+  updateImage();
+}
+
+function setViewType(type) {
+  currentViewType = type;
+  currentViewIdx = type === 'flat' ? 1 : 2;
+  document.querySelectorAll('.view-type-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`vt-${type}`).classList.add('active');
+  updateImage();
+}
+
+function rotateView(direction) {
+  const views = getViews();
+  currentViewIdx = (currentViewIdx + direction + views.length) % views.length;
+  updateImage();
+}
+
+function onDragStart(e) {
+  isDragging = true;
+  dragStartX = e.touches ? e.touches[0].clientX : e.clientX;
+  stopAutoRotate();
+  document.getElementById('dragHint').classList.add('hidden');
+}
+
+function onDragMove(e) {
+  if (!isDragging) return;
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  const dx = x - dragStartX;
+  if (Math.abs(dx) > DRAG_THRESHOLD) {
+    rotateView(dx > 0 ? -1 : 1);
+    dragStartX = x;
+  }
+}
+
+function onDragEnd() {
+  isDragging = false;
+  if (autoRotate) startAutoRotate();
+}
+
+function startAutoRotate() {
+  stopAutoRotate();
+  if (!autoRotate) return;
+  autoRotateInterval = setInterval(() => rotateView(1), 1500);
+}
+
+function stopAutoRotate() {
+  if (autoRotateInterval) { clearInterval(autoRotateInterval); autoRotateInterval = null; }
+}
+
+function toggleAutoRotate() {
+  autoRotate = !autoRotate;
+  const btn = document.getElementById('autoRotateBtn');
+  btn.textContent = `Auto-Rotate: ${autoRotate ? 'ON' : 'OFF'}`;
+  btn.classList.toggle('active', autoRotate);
+  if (autoRotate) startAutoRotate(); else stopAutoRotate();
+}
+
+function preloadAll() {
+  allDesigns.forEach(design => {
+    design.colors.forEach(color => {
+      ['front_model', 'ghost_left', 'ghost_right', 'ghost_back', 'flat_front', 'flat_back'].forEach(suffix => {
+        const img = new Image();
+        img.src = `${basePath}${design.collection}/03_mockups/${color}/${design.prefix}_${color}_${suffix}.png`;
+      });
+    });
+  });
+}
+
+init();
+</script>
+
+</body>
+</html>

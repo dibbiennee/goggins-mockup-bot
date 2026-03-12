@@ -1,0 +1,26 @@
+{
+  "printful_token": "YOUR_PRINTFUL_API_TOKEN_HERE",
+  "store_id": "YOUR_STORE_ID",
+  "product_id": 508,
+  "product_name": "Cotton Heritage MC1086 Premium Heavyweight Tee",
+  "print_position": {
+    "area_width": 1800,
+    "area_height": 2400,
+    "width": 1800,
+    "height": 2400,
+    "top": 0,
+    "left": 0
+  },
+  "available_colors": {
+    "Black":            {"variant_id": 12758, "hex": "#151515", "brightness": "dark"},
+    "Charcoal Heather": {"variant_id": 12788, "hex": "#343235", "brightness": "dark"},
+    "Brick Red":        {"variant_id": 12770, "hex": "#8f242e", "brightness": "dark"},
+    "Carbon Grey":      {"variant_id": 12782, "hex": "#8e8b8e", "brightness": "medium"},
+    "Agave":            {"variant_id": 12776, "hex": "#C0D7D2", "brightness": "light"},
+    "Vintage Gold":     {"variant_id": 12800, "hex": "#ffce88", "brightness": "light"},
+    "White":            {"variant_id": 12763, "hex": "#ffffff", "brightness": "light"}
+  },
+  "rate_limit_delay": 30,
+  "task_poll_interval": 10,
+  "task_poll_max_attempts": 12
+}
